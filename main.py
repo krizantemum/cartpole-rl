@@ -7,15 +7,16 @@ from tqdm import tqdm
 
 env = gym.make("CartPole-v1")
 
-epsilon_steps = 300
-learning_rate = 0.5
-discount_rate = 0.985
-step_size = 0.75
-step_size_final = 0.1
-epsilon_final = 0.01
-epsilon_initial = 0.8
-step_size_decay = 0.01
-num_of_bins = (12,10,12,10)
+k = 0.007
+l = 0.05
+epsilon_steps = 350
+discount_rate = 1
+step_size_initial = 0.45
+step_size_final = 0.15
+epsilon_final = 0.008
+epsilon_initial = 0.9
+step_size_decay = 0.005
+num_of_bins = (10,8,10,8)
 episode_length = 500
 upper_bounds = (2.4, 6, 0.2095, 6)
 lower_bounds = (-2.4, -6, -0.2095, -6)
@@ -25,11 +26,14 @@ env = gym.wrappers.RecordEpisodeStatistics(env, buffer_length=episode_length)
 
 agent = CartPoolAgent(
     env=env,
-    step_size_steps = (step_size-step_size_final)/step_size_decay,
+    k = k,
+    l = l,
+    step_size_initial=step_size_initial,
+    step_size_steps = (step_size_initial-step_size_final)/step_size_decay,
     step_size_final = step_size_final,
     epsilon_steps = epsilon_steps,
     discount_rate=discount_rate,
-    step_size=step_size,
+    step_size=step_size_initial,
     epsilon_final=epsilon_final,
     epsilon_decay=(epsilon_initial-epsilon_final)/(episode_length-epsilon_steps),
     epsilon_initial=epsilon_initial,
@@ -41,6 +45,7 @@ agent = CartPoolAgent(
     lower_bounds=lower_bounds
 )
 
+print(agent.step_size_steps)
 
 for episode in tqdm(range(agent.episode_length)):
     obs, info = agent.env.reset()
@@ -52,11 +57,16 @@ for episode in tqdm(range(agent.episode_length)):
         done = terminated or truncated
         obs = next_obs
 
-    if (episode > agent.episode_length - agent.epsilon_steps):
-        agent.decay_epsilon()
-    if (episode > 300):
-        agent.decay_step_size()
+    if(episode > 200):
+        agent.decay_epsilon_inverse(episode)
+      #agent.decay_epsilon_less_aggressive()
 
+    #if (episode > agent.episode_length - agent.epsilon_steps):
+    #    agent.decay_epsilon()
+
+    #if (episode > agent.episode_length - agent.step_size_steps):
+    #    agent.decay_step_size()
+    agent.decay_step_size_inverse(episode)
 
 # --- 1. View Training Stats ---
 # RecordEpisodeStatistics stores data in return_queue
@@ -74,7 +84,7 @@ print("\n--- Watching Trained Agent ---")
 eval_env = gym.make("CartPole-v1", render_mode="human")
 agent.epsilon = 0  # Turn off exploration for the demo
 
-for i in range(5):  # Watch 5 games
+for i in range(0):  # Watch 5 games
     obs, info = eval_env.reset()
     done = False
     total_reward = 0

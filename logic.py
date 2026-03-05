@@ -19,9 +19,15 @@ class CartPoolAgent:
         lower_bounds,
         epsilon_steps,
         step_size_final,
-        step_size_steps
+        step_size_steps,
+        k,
+        l,
+        step_size_initial,
 
     ):
+        self.step_size_initial = step_size_initial
+        self.k = k
+        self.l = l
         self.step_size_steps = step_size_steps
         self.step_size_final = step_size_final
         self.epsilon_steps = epsilon_steps
@@ -36,6 +42,7 @@ class CartPoolAgent:
         self.upper_bounds = upper_bounds
         self.lower_bounds = lower_bounds
         self.num_of_bins = num_of_bins
+        self.epsilon_initial = epsilon_initial
 
         print(self.num_of_bins)
 
@@ -47,7 +54,7 @@ class CartPoolAgent:
         self.epsilon = epsilon_initial
         self.action_count = env.action_space.n
         self.env = env
-        self.q_matrix = np.random.uniform(low=0, high=1, size = (num_of_bins[0], num_of_bins[1], num_of_bins[2], num_of_bins[3], self.action_count))
+        self.q_matrix = np.random.uniform(low=0, high=0, size = (num_of_bins[0], num_of_bins[1], num_of_bins[2], num_of_bins[3], self.action_count))
 
     def get_action(self, obs) -> int:
         if np.random.random() < self.epsilon:
@@ -73,12 +80,20 @@ class CartPoolAgent:
         temporal_difference = target - self.q_matrix[obs_val][action]
         self.q_matrix[obs_val][action] = self.q_matrix[obs_val][action] + self.step_size * temporal_difference
 
-
     def decay_epsilon(self):
         self.epsilon = max(self.epsilon_final, self.epsilon - self.epsilon_decay)
 
+    def decay_epsilon_less_aggressive(self):
+        self.epsilon = max(self.epsilon_final, self.epsilon * 0.99)
+
+    def decay_epsilon_inverse(self, episode):
+        self.epsilon = self.epsilon_initial/(1+(self.l*episode))
+
     def decay_step_size(self):
         self.step_size = max(self.step_size_final, self.step_size - self.step_size_decay)
+    
+    def decay_step_size_inverse(self, episode):
+        self.step_size = self.step_size_initial/(1+(self.k*episode))
     
     def obs_to_bin(self, obs) -> tuple:
         index0 = np.clip(np.digitize(obs[0],self.bins[0]), 0, self.num_of_bins[0] - 1)    
