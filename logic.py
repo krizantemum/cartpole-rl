@@ -35,16 +35,18 @@ class CartPoolAgent:
         self.bins = [None] * 4
         self.upper_bounds = upper_bounds
         self.lower_bounds = lower_bounds
+        self.num_of_bins = num_of_bins
 
-        self.bins[0] = np.linspace(self.lower_bounds[0], self.upper_bounds[0], 11)
-        self.bins[1] = np.linspace(self.lower_bounds[1], self.upper_bounds[1], 11)
-        self.bins[2] = np.linspace(self.lower_bounds[2], self.upper_bounds[2], 11)
-        self.bins[3] = np.linspace(self.lower_bounds[3], self.upper_bounds[3], 11)
+        print(self.num_of_bins)
+
+        self.bins[0] = np.linspace(self.lower_bounds[0], self.upper_bounds[0], self.num_of_bins[0]-1)
+        self.bins[1] = np.linspace(self.lower_bounds[1], self.upper_bounds[1], self.num_of_bins[1]-1)
+        self.bins[2] = np.linspace(self.lower_bounds[2], self.upper_bounds[2], self.num_of_bins[2]-1)
+        self.bins[3] = np.linspace(self.lower_bounds[3], self.upper_bounds[3], self.num_of_bins[3]-1)
 
         self.epsilon = epsilon_initial
         self.action_count = env.action_space.n
         self.env = env
-        self.num_of_bins = num_of_bins
         self.q_matrix = np.random.uniform(low=0, high=1, size = (num_of_bins[0], num_of_bins[1], num_of_bins[2], num_of_bins[3], self.action_count))
 
     def get_action(self, obs) -> int:
